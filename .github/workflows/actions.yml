@@ -1,47 +1,47 @@
-name: run main.py
+name: Run main.py
 
 on:
-  # Run on push to the main branch
   push:
-    branches: [ main ]
-  # Additionally, run on schedule every 12 hours
+    branches: [main]
   schedule:
-    - cron: '0 2 * * *'  # This line runs the job daily at 8 AM
+    - cron: '0 2,14 * * *'
+  workflow_dispatch:
 
-    
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-24.04
+
     steps:
-
-      - name: checkout repo content
-        uses: actions/checkout@v2 # checkout the repository content to github runner
-
-      - name: setup python
-        uses: actions/setup-python@v4
+      - name: Checkout repository
+        uses: actions/checkout@v6
         with:
-          python-version: '3.9' # install the python version needed
-          
-      - name: install python packages
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.9'
+
+      - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-          
-      - name: execute py script # run main.py
+
+      - name: Run script
         env:
           SOME_SECRET: ${{ secrets.SOME_SECRET }}
           CITY: ${{ secrets.CITY }}
         run: python main.py
-          
-      - name: commit files
+
+      - name: Commit and push changes
         run: |
-          git config --local user.email "action@github.com"
-          git config --local user.name "GitHub Action"
+          git config user.email "action@github.com"
+          git config user.name "GitHub Action"
           git add -A
-          git diff-index --quiet HEAD || (git commit -a -m "updated logs" --allow-empty)
-          
-      - name: push changes
-        uses: ad-m/github-push-action@v0.8.0
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          branch: main 
+          if ! git diff --cached --quiet; then
+            git commit -m "updated logs"
+            git push origin HEAD:main
+          fi
